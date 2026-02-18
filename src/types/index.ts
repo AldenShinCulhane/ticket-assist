@@ -13,7 +13,13 @@ export interface ChatMessage {
   content: string;
 }
 
+export interface RoutingResult {
+  queue: string;
+  slaLabel: string;
+}
+
 export interface ProcessTicketResponse {
   reply: string;
   metadata: TicketMetadata;
+  routing: RoutingResult;
 }

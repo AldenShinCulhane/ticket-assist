@@ -67,13 +67,17 @@ Track every meaningful decision here. This is the interview cheat sheet.
 
 | Decision | Options Considered | Choice | Why |
 |---|---|---|---|
-| Single vs. dual LLM call | One call returning both draft + metadata vs. two parallel calls | Single call returning text + tool_use block | Fewer API calls = lower latency, lower cost, simpler error handling. The text content is the draft reply; the tool_use block returns structured metadata. Revisit if streaming is added later. |
+| Single vs. dual LLM call | One call returning both draft + metadata vs. two parallel calls | Single call with combined tool schema (replyDraft + metadata in one tool_use block) | Fewer API calls = lower latency, lower cost, simpler error handling. Originally had reply as text + metadata as tool_use, but Haiku sometimes omits the text block when calling a tool. Solved by putting replyDraft inside the tool schema itself — guarantees both outputs every time. |
 | Structured output method | Function calling / JSON mode / prompt-engineered schema | Claude tool_use (function calling) with Zod schema | tool_use guarantees structured JSON conforming to our schema. Zod gives runtime validation + TypeScript types from a single source of truth. JSON mode only guarantees valid JSON, not schema adherence. |
 | Streaming | Stream reply draft while parsing metadata after | Skip initially | Adds UI complexity (partial rendering, handling tool_use block arriving after text chunks). A clean loading state is sufficient for the demo. Would add later for perceived latency — stream text via SSE while awaiting tool_use. |
-| State management | useState / useReducer / zustand | *TBD — decide during UI build* | No need to commit yet. Will evaluate once component structure is clearer. |
+| State management | useState / useReducer / zustand | useState in App.tsx | Flat state (messages, metadata, routing, isLoading, error) with simple transitions. Single component tree — App passes props to ChatPane and TicketPanel. useReducer adds ceremony without benefit; zustand adds a dependency for state that doesn't leave one component tree. |
+| Claude model | claude-opus-4-20250514 / claude-sonnet-4-20250514 / claude-haiku-4-5-20251001 | claude-haiku-4-5-20251001 (overridable via CLAUDE_MODEL env var) | 3x cheaper than Sonnet ($1/$5 vs $3/$15 per MTok). Fast responses improve demo UX without streaming. tool_use schema constrains structured output quality regardless of model. Conscious cost decision for a take-home assignment. |
+| tool_choice parameter | "auto" / "any" / forced specific tool | "any" with combined tool schema | Originally used "auto" expecting text + tool_use, but Haiku skipped text blocks. Switched to "any" (forces tool call) with replyDraft inside the tool schema. Now all output is guaranteed in one structured block — no reliance on the model producing both text and tool_use. |
+| Routing action wrapper | Workflow calls tool directly vs. thin action wrapper | Thin routeTicket action wrapping getRouting tool | Strictly follows CLAUDE.md rule "workflows call actions, never tools." The wrapper is where business logic would accumulate (e.g., VIP overrides, escalation rules). |
 | Ticket routing logic | Hardcoded rules vs. LLM-determined | Deterministic (hardcoded from category + urgency) | Assignment requires queue/SLA to be derived deterministically — keeps routing predictable, testable, and not dependent on LLM whims. |
 | Backend approach | Express server / Next.js API routes / other | Express + Vite | Express proxies LLM calls (API key stays server-side). Vite serves the React frontend with HMR. `concurrently` runs both with one `npm run dev`. |
 | Prompt template strategy | Co-located in actions / separate prompts folder / inline | Co-located in actions | CLAUDE.md says "each action that talks to the LLM owns its own prompt template." Prompt is visible right next to the code that calls it — no indirection. |
+| Env var loading | dotenv / Node --env-file / manual | dotenv/config imported at server entry | Node 20+ has --env-file but tsx doesn't reliably forward it. dotenv is one dependency, zero config — `import "dotenv/config"` at top of server/index.ts. |
 
 ---
 
@@ -83,7 +87,9 @@ Document anything you'd do differently with more time:
 
 - Skipped streaming for now — would add it to improve perceived latency on the reply draft. Would stream the text response via SSE while awaiting the tool_use block for metadata.
 - No test framework yet — will add when the first testable unit (likely a tool or action) exists. Avoids configuring mocks for modules that don't exist.
-- State management TBD — deferring until the UI component structure is clear to avoid premature abstraction.
+- Full conversation history sent on every request — growing token usage over a long session. In production, would truncate or summarize older messages.
+- Clipboard API may fail in non-HTTPS contexts. For the demo on localhost this is fine; production would need a fallback.
+- **Lesson learned:** Claude Haiku with tool_choice "auto" sometimes returns only a tool_use block with no text. Solved by embedding all output (including the reply draft) inside the tool schema and using tool_choice "any". This is more reliable than prompting the model to produce both text and tool_use.
 
 ---
 
