@@ -57,7 +57,7 @@ src/tools/        Stateless utilities — no business knowledge
 | Routing | Deterministic (not LLM) | Queue and SLA derived from category + urgency via hardcoded maps. Predictable and testable. |
 | State management | `useState` | Flat state, single component tree. No external store needed. |
 
-Full rationale for all 10 decisions in [CLAUDE.md](CLAUDE.md).
+Full rationale for all 10 decisions in [CLAUDE.md](CLAUDE.md). For the human+AI collaboration log and decision-making process, see [PROCESS.md](PROCESS.md).
 
 ## Tech Stack
 

@@ -64,6 +64,7 @@ Orchestrations that compose multiple actions into end-to-end flows.
 ## Key Technical Decisions
 
 Track every meaningful decision here. This is the interview cheat sheet.
+For the full human+AI collaboration process — who proposed what, who decided, and why — see [PROCESS.md](PROCESS.md).
 
 | Decision | Options Considered | Choice | Why |
 |---|---|---|---|
